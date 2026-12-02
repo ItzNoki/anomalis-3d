@@ -1,0 +1,29 @@
+ANOMALIS 3D — VERSION 2.1 (BY NOKI)
+
+CE QUE CONTIENT CETTE VERSION
+- Le gameplay et la scène 3D de la version 2.0 sont conservés.
+- Connexion et création de compte avec pseudo + code secret.
+- Les codes secrets des comptes joueurs sont hachés avec scrypt (ils ne sont pas stockés en clair).
+- Le pseudo Noki est réservé au compte administrateur.
+- Le mot de passe administrateur est lu exclusivement depuis la variable d’environnement ADMIN_PASSWORD.
+- Les comptes créés sont enregistrés dans data/accounts.json.
+
+CONFIGURATION OBLIGATOIRE
+1. Dans les variables d’environnement de l’hébergeur, définir :
+   ADMIN_USERNAME=Noki
+   ADMIN_PASSWORD=<choisir le mot de passe administrateur>
+2. Ne jamais mettre ADMIN_PASSWORD dans server.js, index.html, GitHub ou dans une capture d’écran.
+3. Définir un stockage persistant (disque persistant) pour le dossier data/ si l’hébergeur utilise un système de fichiers éphémère.
+4. Déployer avec :
+   Build : npm install
+   Start : node server.js
+
+IMPORTANT — LIMITES À CONNAÎTRE
+- Cette version ajoute l’authentification et le stockage des comptes, mais ne sauvegarde pas encore l’argent, les Anomalis, les renaissances ni l’inventaire.
+- Les achats, vols, revenus et inventaires restent gérés côté navigateur. Ils ne sont donc pas encore autoritaires/synchronisés entre joueurs.
+- Le compte administrateur est reconnu à la connexion, mais le panneau d’administration (spawn par rareté, vol admin, commandes) n’est pas encore développé.
+- Pour une vraie sauvegarde multijoueur et un anti-triche, la prochaine étape est de déplacer l’état des bases, les achats, les vols et l’économie dans le serveur.
+
+SÉCURITÉ
+- Le mot de passe admin communiqué dans la conversation ne doit pas être intégré au ZIP. Configure-le directement dans les variables d’environnement privées de ton hébergeur et change-le si tu l’as déjà partagé ailleurs.
+- Les comptes et sessions sont une première couche d’authentification ; prévoir HTTPS en production.
