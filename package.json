@@ -1,8 +1,8 @@
 {
   "name": "anomalis-3d-multijoueur",
-  "version": "2.9.0",
+  "version": "2.5.0",
   "private": true,
-  "description": "Anomalis 3D by Noki — convoyeur corrigé, bases avec plafond haut, Catalino Pangolino, Friezona et musique en boucle",
+  "description": "Anomalis 3D by Noki — monde partagé autoritaire, bases agrandies et Catalino Pangolino",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

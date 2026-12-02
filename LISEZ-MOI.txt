@@ -1,4 +1,4 @@
-ANOMALIS 3D — VERSION 2.9 (BY NOKI)
+ANOMALIS 3D — VERSION 2.5 (BY NOKI)
 
 CE QUE CONTIENT CETTE VERSION
 - Le gameplay et la scène 3D de la version 2.0 sont conservés.
@@ -81,32 +81,3 @@ MISE A JOUR 2.5 — CORRECTIONS MULTIJOUEUR ET AGRANDISSEMENT
 - Catalino Pangolino utilise l'image fournie dans catalino-pangolino.webp.
 - Cycle de porte laser de 60 secondes fermée puis 60 secondes ouverte.
 - Les poids de rareté sont appliqués par le serveur : Secret 0,6 %.
-
-
-MISE A JOUR 2.7 — CORRECTION CONNEXION
-- Le serveur envoie maintenant la confirmation profile-accepted après validation du compte.
-- L’écran de connexion se ferme également dès que le serveur attribue une base (welcome).
-- Cette correction évite que l’écran de connexion reste affiché après une authentification réussie.
-
-MISE A JOUR 2.8 — BASES, CONVOYEUR, ANOMALIS ET MUSIQUE
-- Les Anomalis achetés partent de leur position réelle sur le convoyeur.
-- Leur trajet est guidé en deux étapes : alignement devant la porte, puis entrée par l'ouverture.
-- Les bases ont des murs plus hauts et un plafond haut fermé ; la porte reste face au convoyeur.
-- Le convoyeur est dégagé des poteaux, cubes et bandes en relief ; ajout d'un portail de sortie.
-- Correction d'une erreur JavaScript dans la synchronisation visuelle des Anomalis.
-- Catalino Pangolino et Freezona peuvent apparaître sur le convoyeur.
-- La musique fournie dans la vidéo est intégrée et se relance en boucle après le clic sur « Jouer maintenant ».
-
-
-MISE A JOUR 2.9 — ANOMALIS, ESPACE ET COMBAT
-- Le convoyeur ne génère plus que Catalino Pangolino et Friezona.
-- Les deux Anomalis sont achetables sur le convoyeur avec E si le joueur a assez d'argent et une place libre dans sa base.
-- Les visuels du convoyeur utilisent les images disponibles : Catalino Pangolino et l'image intégrée de Friezona, au lieu du cube générique.
-- Les Anomalis achetés sont dirigés automatiquement vers la porte de la base de l'acheteur.
-- Les quatre bases sont davantage espacées et leurs portes restent tournées vers le convoyeur central. Le terrain et la grille sont agrandis.
-- Une notification en haut à gauche annonce l'arrivée d'un joueur authentifié.
-- Les joueurs disposent de 100 HP. Les coups de batte infligent des dégâts aux autres joueurs.
-- Traverser un laser ennemi fermé déclenche une désintégration en petits cubes, puis une réapparition à sa base.
-- Textures procédurales améliorées pour les cheveux et le vêtement du personnage.
-
-NOTE : le projet fourni est un jeu web 3D (Three.js + Node.js + Socket.IO), pas un projet Roblox Studio/Lua. Les modifications portent donc sur ce jeu web.
