@@ -144,7 +144,12 @@ button:active{transform:scale(.96)}
 }
 
 
-/* Anomalis v2.4 Additions */
+/* Barres de vie des joueurs uniquement */
+.player-hp-wrap{position:fixed;transform:translate(-50%,-100%);pointer-events:none;z-index:8;width:92px;background:rgba(5,12,22,.9);border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:3px;text-align:center}
+.player-hp-fill{height:7px;background:linear-gradient(90deg,#ff385c,#ffd166,#39ff14);border-radius:5px}
+.player-hp-text{font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000}
+#entryError{white-space:normal}
+ /* Anomalis v2.4 Additions */
 .hp-bar-wrap{position:fixed;transform:translate(-50%,-100%);pointer-events:none;z-index:7;width:110px;background:rgba(6,13,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px;box-shadow:0 4px 12px rgba(0,0,0,.55)}
 .hp-bar-fill{height:8px;border-radius:999px;background:linear-gradient(90deg,#ff3b6b,#ffd166,#39ff14);transition:width .12s ease}
 .hp-bar-text{font-size:10px;font-weight:800;text-align:center;color:#fff;text-shadow:0 1px 2px #000;margin-top:2px}
@@ -153,9 +158,30 @@ button:active{transform:scale(.96)}
 #adminPanelBox{width:min(94vw,540px);background:linear-gradient(155deg,#19243b,#0d1424);border:2px solid #facc15;border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.85)}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 
+#joinFeed{position:fixed;top:14px;left:14px;z-index:25;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(320px,80vw)}
+#ownHealth{position:absolute;left:14px;top:66px;z-index:6;background:rgba(5,18,30,.9);border:1px solid #65dfff;border-radius:10px;padding:7px 11px;min-width:145px;font-size:12px;font-weight:900;box-shadow:0 4px 14px #0008}
+#ownHealthTrack{height:8px;margin-top:5px;border-radius:8px;background:#26384a;overflow:hidden}
+#ownHealthFill{height:100%;width:100%;background:linear-gradient(90deg,#ff385c,#ffd166,#39ff14);transition:width .15s}
+.join-toast{background:rgba(5,18,30,.9);border:1px solid #65dfff;border-left:4px solid #39ff9a;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:800;box-shadow:0 5px 18px #0008;animation:joinIn .25s ease-out}
+@keyframes joinIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 </style>
 </head>
 <body>
+<audio id="backgroundMusic" src="/anomalis-theme.mp3" preload="auto" loop></audio>
+<script>
+(() => {
+  const startMusic = () => {
+    const audio = document.getElementById('backgroundMusic');
+    if (!audio) return;
+    audio.volume = 0.35;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+  };
+  document.addEventListener('click', event => {
+    if (event.target && event.target.closest('#startGame')) startMusic();
+  });
+})();
+</script>
 
 <div id="entry">
   <div class="bg-orb orb1"></div>
@@ -196,6 +222,7 @@ button:active{transform:scale(.96)}
     <div class="pill">🐦‍🔥 Renaissance <strong id="cycle">1</strong></div>
   </div>
 
+  <div id="ownHealth">❤️ Vie : <span id="ownHealthText">100 / 100 HP</span><div id="ownHealthTrack"><div id="ownHealthFill"></div></div></div>
   <div id="message">Bienvenue ! Achète un Anomali sur le convoyeur ou équipe ta batte.</div>
   <div id="statusBanner">⚠️ TU PORTES UN ANOMALI VOLÉ ! Ramène-le à l'entrée de ta base !</div>
 
@@ -209,7 +236,7 @@ button:active{transform:scale(.96)}
     <button id="jumpBtn">⬆️ Saut</button>
   </div>
 
-  <div id="interactHint">[ E ] Interagir</div>
+  <div id="interactHint">[ E ] Acheter cet Anomali</div>
   <div id="help">ZQSD/WASD : courir · SHIFT : sprint · ESPACE : sauter · E : acheter/voler · CLIC / 1-5 : utiliser arme/objet · R : recentrer caméra</div>
 
   <div id="hotbar"></div>
@@ -286,50 +313,37 @@ function block(x,y,z,sx,sy,sz,color,parent=scene){
 }
 
 // Sol agrandi
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(360,360),mat(0x168b32,.94,0));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mat(0x168b32,.94,0));
 floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(260,130,0x2a9c45,0x23883a);grid.position.y=.018;scene.add(grid);
-for(let x=-120;x<=120;x+=15){
-  for(let z=-120;z<=120;z+=15){
+const grid=new THREE.GridHelper(420,210,0x2a9c45,0x23883a);grid.position.y=.018;scene.add(grid);
+for(let x=-180;x<=180;x+=15){
+  for(let z=-180;z<=180;z+=15){
     let tile=block(x,-.025,z,14.8,.045,14.8,((x+z)/15)%2===0?0x168b32:0x137d2d);
     tile.material.roughness=.92;
   }
 }
 for(const side of [-1,1]){
-  block(side*72,-.01,-5,32,.14,220,0x529457);
-  for(let z=-95;z<85;z+=12)block(side*60,.05,z,1.8,.14,1.8,0x85cf6e);
+  block(side*100,-.01,-5,42,.14,340,0x529457);
+  for(let z=-155;z<145;z+=15)block(side*88,.05,z,2,.14,2,0x85cf6e);
 }
 
 // Convoyeur central allongé (z de -68 à +56, longueur 124) — SANS panneaux CONVOYEUR ni SORTIE
 const CONV_START=-82, CONV_END=65, CONV_LEN=CONV_END-CONV_START, CONV_CENTER=(CONV_START+CONV_END)/2;
+// Convoyeur dégagé : aucun cube, poteau ou obstacle posé sur la bande.
 block(0,.1,CONV_CENTER,18,.42,CONV_LEN+18,0x9d1c22);
 block(0,.34,CONV_CENTER,16.8,.08,CONV_LEN+16,0xd52b2b);
-block(-8.9,.36,CONV_CENTER,.42,.9,CONV_LEN+18,0x7b171d);
-block(8.9,.36,CONV_CENTER,.42,.9,CONV_LEN+18,0x7b171d);
-
-const beltMarks=[];
-for(let z=CONV_START+2;z<CONV_END-2;z+=2.5){
-  let mark=block(0,.45,z,15.8,.06,.22,0xff7777);
-  mark.material.emissive=new THREE.Color(0xff3333);mark.material.emissiveIntensity=.45;
-  beltMarks.push(mark);
-}
-for(let z=CONV_START+4;z<CONV_END-2;z+=7){
-  for(const sx of [-9.2,9.2]){
-    let lamp=block(sx,0,z,.32,2.8,.32,0x37dfff);
-    lamp.material.emissive=new THREE.Color(0x16aacc);lamp.material.emissiveIntensity=1.5;
-  }
-}
-// Portail d'arrivée uniquement (pas de panneau SORTIE au bout)
-block(0,0,CONV_START,9.2,6.8,.9,0x25385e);
+// Portail d'entrée et portail de sortie, hors de la surface roulante.
 const portal=new THREE.Mesh(new THREE.TorusGeometry(3.1,.28,14,48),new THREE.MeshBasicMaterial({color:0xc86bff}));
 portal.position.set(0,3.4,CONV_START);scene.add(portal);
+const exitPortal=new THREE.Mesh(new THREE.TorusGeometry(3.1,.28,14,48),new THREE.MeshBasicMaterial({color:0x39ff9a}));
+exitPortal.position.set(0,3.4,CONV_END+1);scene.add(exitPortal);
 
 // 4 Grandes Bases fermées, très espacées du convoyeur et entre elles
 const bases=[
-  {x:-45,z:36,defaultName:'BASE 1',ownerName:'BASE 1',color:0x248f85,doorZ:19,dir:-1},
-  {x:45,z:36,defaultName:'BASE 2',ownerName:'BASE 2',color:0x8e44ad,doorZ:19,dir:-1},
-  {x:45,z:-36,defaultName:'BASE 3',ownerName:'BASE 3',color:0xd35400,doorZ:-19,dir:1},
-  {x:-45,z:-36,defaultName:'BASE 4',ownerName:'BASE 4',color:0x27ae60,doorZ:-19,dir:1}
+  {x:-58,z:48,defaultName:'BASE 1',ownerName:'BASE 1',color:0x248f85,doorZ:31,dir:-1},
+  {x:58,z:48,defaultName:'BASE 2',ownerName:'BASE 2',color:0x8e44ad,doorZ:31,dir:-1},
+  {x:58,z:-48,defaultName:'BASE 3',ownerName:'BASE 3',color:0xd35400,doorZ:-31,dir:1},
+  {x:-58,z:-48,defaultName:'BASE 4',ownerName:'BASE 4',color:0x27ae60,doorZ:-31,dir:1}
 ];
 
 function createBaseSign(text,x,y,z,color){
@@ -371,7 +385,7 @@ for(let idx=0;idx<bases.length;idx++){
   block(b.x,.36,b.z,BASE_W-1.4,.12,BASE_D-1.4,0xd3dde3);
 
   // Murs fermés sur tout le périmètre (hauteur 6.2) avec ouverture porte laser côté convoyeur/centre
-  const wallH=6.2, wallT=.75;
+  const wallH=18, wallT=.85;
   const frontZ=b.z + b.dir*HALF_D; // côté entrée (z=15.5 ou z=-15.5)
   const backZ=b.z - b.dir*HALF_D;  // mur du fond
   b.frontZ=frontZ;
@@ -385,28 +399,30 @@ for(let idx=0;idx<bases.length;idx++){
   const sideWallW=(BASE_W-DOOR_W)/2;
   block(b.x - DOOR_W/2 - sideWallW/2,.4,frontZ,sideWallW,wallH,wallT,0x273a52);
   block(b.x + DOOR_W/2 + sideWallW/2,.4,frontZ,sideWallW,wallH,wallT,0x273a52);
-  block(b.x,4.9,frontZ,DOOR_W+1,1.7,wallT+.2,0x1f3045);
+  block(b.x,16.3,frontZ,DOOR_W+1,1.7,wallT+.2,0x1f3045);
+  // Plafond très haut : ferme complètement la base sans gêner le passage.
+  block(b.x,18.4,b.z,BASE_W,.7,BASE_D,0x273a52);
 
   // Piliers de porte & Porte Laser (faisceaux néon)
   for(const s of [-1,1]){
-    let pil=block(b.x+s*(DOOR_W/2+.2),.4,frontZ,.5,4.7,.9,0x00e5ff);
+    let pil=block(b.x+s*(DOOR_W/2+.2),.4,frontZ,.5,15.9,.9,0x00e5ff);
     pil.material.emissive=new THREE.Color(0x00aacc);pil.material.emissiveIntensity=1.2;
   }
   const laserGroup=new THREE.Group();
-  for(let ly=0.8;ly<=4.3;ly+=0.58){
+  for(let ly=0.8;ly<=15.2;ly+=1.05){
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,DOOR_W,12),new THREE.MeshBasicMaterial({color:0xff2a55,transparent:true,opacity:.88}));
     beam.rotation.z=Math.PI/2;
     beam.position.set(b.x,ly,frontZ);
     laserGroup.add(beam);
   }
-  const laserField=new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W,4.3),new THREE.MeshBasicMaterial({color:0xff1e4d,transparent:true,opacity:.22,side:THREE.DoubleSide}));
-  laserField.position.set(b.x,2.55,frontZ);
+  const laserField=new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W,15.2),new THREE.MeshBasicMaterial({color:0xff1e4d,transparent:true,opacity:.22,side:THREE.DoubleSide}));
+  laserField.position.set(b.x,8.0,frontZ);
   laserGroup.add(laserField);
   scene.add(laserGroup);
   b.laserGroup=laserGroup;
 
   // Panneau avec le nom d'utilisateur au-dessus de l'entrée de la base
-  b.signObj=createBaseSign(b.defaultName,b.x,7.4,frontZ + b.dir*0.5,idx===0?'#7bffd9':'#ffd18c');
+  b.signObj=createBaseSign(b.defaultName,b.x,20.0,frontZ + b.dir*0.5,idx===0?'#7bffd9':'#ffd18c');
 
   // Case Rouge/Jaune de réinitialisation avec Timer affiché dessus (à l'intérieur près de l'entrée)
   const padX=b.x + 9.2;
@@ -508,7 +524,12 @@ function addArticulatedAvatar(parent,remote=false){
   const pantsCol=remote?0x1a263b:0x162033;
   const skinCol=0xe0a982;
 
-  const torso=part(parent,0,3.15,0,1.95,1.95,.98,shirtCol);
+  const clothCanvas=document.createElement('canvas');clothCanvas.width=128;clothCanvas.height=128;
+  const cg=clothCanvas.getContext('2d');cg.fillStyle=remote?'#2574c4':'#1e2d4d';cg.fillRect(0,0,128,128);
+  for(let i=0;i<128;i+=8){cg.strokeStyle='rgba(255,255,255,.07)';cg.lineWidth=1;cg.beginPath();cg.moveTo(i,0);cg.lineTo(i,128);cg.stroke();}
+  const clothTexture=new THREE.CanvasTexture(clothCanvas);clothTexture.colorSpace=THREE.SRGBColorSpace;
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(1.95,1.95,.98),new THREE.MeshStandardMaterial({color:0xffffff,map:clothTexture,roughness:.88}));
+  torso.position.set(0,3.15,0);torso.castShadow=true;torso.receiveShadow=true;parent.add(torso);
   // Détail veste / col
   part(parent,0,3.15,-.51,.45,1.85,.05,0x38bdf8);
 
@@ -518,7 +539,11 @@ function addArticulatedAvatar(parent,remote=false){
   facePlane.position.set(0,0,-.54);headGroup.add(facePlane);
 
   // Cheveux stylisés
-  const hairMat=mat(0x2d1e18,.9);
+  const hairCanvas=document.createElement('canvas');hairCanvas.width=128;hairCanvas.height=128;
+  const hg=hairCanvas.getContext('2d');hg.fillStyle='#241710';hg.fillRect(0,0,128,128);
+  for(let i=0;i<34;i++){hg.strokeStyle=i%3===0?'#62402d':'#38251b';hg.lineWidth=2+(i%3);hg.beginPath();hg.moveTo((i*37)%128,0);hg.quadraticCurveTo((i*19)%128,64,((i*53)+20)%128,128);hg.stroke();}
+  const hairTexture=new THREE.CanvasTexture(hairCanvas);hairTexture.colorSpace=THREE.SRGBColorSpace;
+  const hairMat=new THREE.MeshStandardMaterial({color:0xffffff,map:hairTexture,roughness:.72,metalness:.015});
   const hairCap=new THREE.Mesh(new THREE.BoxGeometry(1.3,.36,1.14),hairMat);hairCap.position.set(0,.58,.02);headGroup.add(hairCap);
   const hairBack=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.24),hairMat);hairBack.position.set(0,.3,.5);headGroup.add(hairBack);
   for(let i=0;i<5;i++){
@@ -568,6 +593,21 @@ const socket=io();
 const remotePlayers=new Map();
 let networkClock=0;
 
+const playerHpBars=new Map();
+function updatePlayerHpBar(id, target, group){
+  let bar=playerHpBars.get(id);
+  if(!bar){
+    bar=document.createElement('div');bar.className='player-hp-wrap';
+    bar.innerHTML='<div class="player-hp-text"></div><div class="player-hp-fill"></div>';
+    document.querySelector('#hpBarsLayer').appendChild(bar);playerHpBars.set(id,bar);
+  }
+  const max=Math.max(1,target.maxHp||100), hp=Math.max(0,target.hp??100);
+  bar.querySelector('.player-hp-text').textContent=`${target.username||'Joueur'} · ${hp}/${max}`;
+  bar.querySelector('.player-hp-fill').style.width=(hp/max*100)+'%';
+  const pos=new THREE.Vector3(group.position.x,group.position.y+7.5,group.position.z).project(camera);
+  if(pos.z<1){bar.style.display='block';bar.style.left=((pos.x*.5+.5)*innerWidth)+'px';bar.style.top=((-pos.y*.5+.5)*innerHeight)+'px';}
+  else bar.style.display='none';
+}
 function makeRemoteAvatar(){
   const g=new THREE.Group();
   const parts=addArticulatedAvatar(g,true);
@@ -576,11 +616,16 @@ function makeRemoteAvatar(){
 }
 
 socket.on('connect',()=>{
-  msg('Connecté au serveur. Connecte-toi pour jouer.');
+  msg('Serveur connecté. Connecte-toi pour jouer.');
   if(authToken) socket.emit('set-profile',{token:authToken,photo:profilePhotoData});
 });
+socket.on('connect_error',()=>{ const e=document.querySelector('#entryError'); if(e)e.textContent='Connexion au serveur impossible. Vérifie que le serveur est démarré puis actualise la page.'; });
+socket.on('auth-error',message=>{ document.querySelector('#entry').style.display='grid'; document.querySelector('#entryError').textContent=message||'Session invalide. Reconnecte-toi.'; authToken=''; });
+socket.on('profile-accepted',()=>{ document.querySelector('#entry').style.display='none'; });
 socket.on('server-full',()=>msg('Serveur complet (4 joueurs max).'));
 socket.on('welcome',data=>{
+  // Repli de sécurité : masquer l'écran dès que le serveur attribue une base.
+  document.querySelector('#entry').style.display='none';
   myBaseIndex=THREE.MathUtils.clamp(data.baseSlot||0,0,bases.length-1);
   const b=bases[myBaseIndex];
   if(b.group)b.group.visible=true;
@@ -611,7 +656,7 @@ socket.on('player-left',id=>{
   const obj=remotePlayers.get(id);
   if(obj){
     if(obj.target?.baseSlot>=0&&bases[obj.target.baseSlot])updateBaseSign(bases[obj.target.baseSlot],bases[obj.target.baseSlot].defaultName);
-    scene.remove(obj.group);remotePlayers.delete(id);
+    scene.remove(obj.group);remotePlayers.delete(id);const hpBar=playerHpBars.get(id);if(hpBar){hpBar.remove();playerHpBars.delete(id);}
     const slot=obj.target?.baseSlot;
     if(slot>=0 && bases[slot]?.group)bases[slot].group.visible=false;
   }
@@ -688,9 +733,9 @@ document.querySelector('#profileForm').addEventListener('submit',async e=>{
     const result=await response.json();
     if(!response.ok) throw new Error(result.error||'Connexion impossible.');
     playerUsername=result.username;authToken=result.token;
-    document.querySelector('#entry').style.display='none';
     setOwnProfile();
     if(socket.connected) socket.emit('set-profile',{token:authToken,photo:profilePhotoData});
+    else msg('Compte validé. Connexion au serveur en cours…');
     msg(result.admin?'👑 Bienvenue Administrateur Noki !':'Bienvenue '+playerUsername+' !');
   }catch(err){error.textContent=err.message}
   finally{submit.disabled=false;submit.textContent=accountMode==='login'?'🚀 SE CONNECTER':'✨ CRÉER MON COMPTE'}
@@ -717,7 +762,7 @@ function weighted(arr){
   return arr[0];
 }
 
-const alienNames=['Friezona Tralala','Bananito Bandito','Cocofanto Elefanto','Trulimero Trulicina','Bombardiro Crocodilo','Lirilì Larilà','Tung Tung Sahur'];
+const alienNames=['Catalino Pangolino','Friezona'];
 
 let credits=1500,cycle=1,owned=[],stock=[],walkingAliens=[],traps=[];
 let carrying=null; // {alien, originBaseIdx, originPadIdx}
@@ -727,7 +772,7 @@ function makeAlien(x,z){
   const r=weighted(rarities), v=weighted(variants);
   return {
     x,z,r,v,
-    name:alienNames[Math.floor(Math.random()*alienNames.length)],
+    name:Math.random()<0.5?'Catalino Pangolino':'Friezona',
     mesh:null,
     baseInc:r.inc*v.mult,
     cost:r.cost*v.mult,
@@ -1070,7 +1115,7 @@ function resolveBaseCollisions(pos){
   }
 }
 
-addStock();refresh();
+refresh();
 
 // Boucle principale d'animation & simulation
 function animate(now){
@@ -1255,11 +1300,6 @@ function animate(now){
     a.mesh.position.z=a.z;
     if(a.z>CONV_END-1){scene.remove(a.mesh);stock.splice(i,1)}
   }
-  for(const mark of beltMarks){
-    mark.position.z+=dt*3.2;
-    if(mark.position.z>CONV_END-2)mark.position.z=CONV_START+2;
-  }
-
   // Anomalis achetés qui marchent tout seuls vers la base de leur acheteur
   for(let i=walkingAliens.length-1;i>=0;i--){
     const a=walkingAliens[i];
@@ -1329,16 +1369,20 @@ function animate(now){
     obj.group.rotation.y+=d*(1-Math.exp(-12*dt));
     if(obj.profileLabel)obj.profileLabel.lookAt(camera.position);
     if(obj.profilePhoto)obj.profilePhoto.lookAt(camera.position);
+    updatePlayerHpBar(obj.target.id,obj.target,obj.group);
   }
   if(ownNameplate)ownNameplate.lookAt(camera.position);
   if(ownPhotoPlane)ownPhotoPlane.lookAt(camera.position);
 
   // Hint contextuel [E]
-  const canInteract=stock.some(a=>near(player.position,a,4.5)) ||
+  const visibleStock=(typeof latestSharedStock!=='undefined' && latestSharedStock.length)?latestSharedStock:stock;
+  const canInteract=visibleStock.some(a=>near(player.position,a,6.5)) ||
     walkingAliens.some(a=>a.buyerBaseIdx!==myBaseIndex && near(player.position,a,4.2)) ||
     carrying !== null ||
     bases.some((b,idx)=>idx!==myBaseIndex && b.pads.some(p=>p.alien && near(player.position,p,4.0)));
-  document.querySelector('#interactHint').style.display=canInteract?'block':'none';
+  const hint=document.querySelector('#interactHint');
+  hint.style.display=canInteract?'block':'none';
+  if(canInteract){const nearStock=visibleStock.find(a=>near(player.position,a,6.5));hint.textContent=nearStock?`[ E ] Acheter ${nearStock.name} — ${Number(nearStock.cost||0).toLocaleString('fr-FR')} $`:'[ E ] Interagir';}
 
   // Caméra orbitale fluide
   const look=new THREE.Vector3(player.position.x,3.2+player.position.y,player.position.z);
@@ -1400,7 +1444,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
 });
 renderer.domElement.addEventListener('wheel',e=>{
   e.preventDefault();
-  camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.02,12,60);
+  camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.02,12,75);
 },{passive:false});
 
 addEventListener('resize',()=>{
@@ -1466,27 +1510,22 @@ function buildCatalinoPangolinoMesh(a) {
   return g;
 }
 
-const catalinoPhotoTexture = new THREE.TextureLoader().load('/catalino-pangolino.webp');\nconst sharedStockMeshes = new Map();
+const catalinoPhotoTexture = new THREE.TextureLoader().load('/catalino-pangolino.webp');
+const sharedStockMeshes = new Map();
 const sharedWalkingMeshes = new Map();
-const hpBarEls = new Map();\nconst sharedBaseMeshes = new Map();
+const hpBarEls = new Map();
+const sharedBaseMeshes = new Map();
 
 function ensureSharedAlienVisual(a, mapRef) {
   let entry = mapRef.get(a.id);
   if (!entry) {
     const group = new THREE.Group();
     const isPangolino = a.name === 'Catalino Pangolino' || a.model === 'catalino_pangolino';
-    const core = isPangolino
-      ? new THREE.Mesh(new THREE.PlaneGeometry(5.8, 4.3), new THREE.MeshBasicMaterial({ map: catalinoPhotoTexture, transparent: true, side: THREE.DoubleSide, depthWrite: false }))
-      : new THREE.Mesh(
-          new THREE.BoxGeometry(2.1, 2.5, 2.1),
-          new THREE.MeshStandardMaterial({
-            color: a.rarityCol || 0x39ff14,
-            emissive: a.rarityCol || 0x39ff14,
-            emissiveIntensity: 0.35,
-            roughness: 0.35
-          })
-        );
-    if (!isPangolino) core.position.y = 1.6; else core.position.y = 2.8;
+    const core = new THREE.Mesh(
+      new THREE.PlaneGeometry(isPangolino ? 5.8 : 5.4, isPangolino ? 4.3 : 4.8),
+      new THREE.MeshBasicMaterial({ map: isPangolino ? catalinoPhotoTexture : texture, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+    );
+    core.position.y = isPangolino ? 2.8 : 2.6;
     group.add(core);
 
     const tagCanvas = document.createElement('canvas');
@@ -1514,7 +1553,7 @@ function ensureSharedAlienVisual(a, mapRef) {
     label.position.set(0, 6.2, 0);
     group.add(label);
 
-    const sc = (a.scale || 1) * ANOMALY_BIG_SCALE * (isPangolino ? 1.12 : 1.0);
+    const sc = (a.scale || 1) * ANOMALY_BIG_SCALE * (isPangolino ? 1.12 : 1.08);
     group.scale.set(sc, sc, sc);
     scene.add(group);
     entry = { group, label };
@@ -1523,32 +1562,7 @@ function ensureSharedAlienVisual(a, mapRef) {
   entry.group.position.set(a.x || 0, a.y || 0, a.z || 0);
   entry.label.lookAt(camera.position);
 
-  // Mise à jour barre de vie HTML projetée
-  let bar = hpBarEls.get(a.id);
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.className = 'hp-bar-wrap';
-    bar.innerHTML = '<div class="hp-bar-fill"></div><div class="hp-bar-text"></div>';
-    document.querySelector('#hpBarsLayer').appendChild(bar);
-    hpBarEls.set(a.id, bar);
-  }
-  const maxHp = Math.max(1, a.maxHp || 100);
-  const hp = Math.max(0, a.hp ?? maxHp);
-  const pct = Math.round((hp / maxHp) * 100);
-  bar.querySelector('.hp-bar-fill').style.width = pct + '%';
-  bar.querySelector('.hp-bar-text').textContent = `${hp}/${maxHp} HP`;
-
-  const worldPos = new THREE.Vector3((a.x || 0) * WORLD_SPACE_SCALE, ((a.y || 0) + 4.2) * ANOMALY_BIG_SCALE, (a.z || 0) * WORLD_SPACE_SCALE);
-  worldPos.project(camera);
-  if (worldPos.z < 1) {
-    const sx = (worldPos.x * 0.5 + 0.5) * innerWidth;
-    const sy = (-worldPos.y * 0.5 + 0.5) * innerHeight;
-    bar.style.display = 'block';
-    bar.style.left = sx + 'px';
-    bar.style.top = sy + 'px';
-  } else {
-    bar.style.display = 'none';
-  }
+  // Les barres de vie sont réservées aux joueurs, pas aux Anomalis.
 }
 
 function syncMapIds(mapRef, activeIds) {
@@ -1618,6 +1632,43 @@ socket.on('world:state', data => {
       }
     }
   }
+});
+
+socket.on('player:joined', info => {
+  const feed=document.querySelector('#joinFeed');
+  if(!feed || !info?.username) return;
+  const item=document.createElement('div');item.className='join-toast';item.textContent='🟢 '+info.username+' a rejoint le serveur';feed.prepend(item);
+  while(feed.children.length>4)feed.lastElementChild.remove();
+  setTimeout(()=>item.remove(),6500);
+});
+
+socket.on('player:laser-death', info => {
+  document.querySelector('#ownHealthText').textContent='0 / 100 HP';
+  document.querySelector('#ownHealthFill').style.width='0%';
+  // Désintégration en petits cubes avant la réapparition côté serveur.
+  const origin=new THREE.Vector3(info?.x??player.position.x,1.2,info?.z??player.position.z);
+  const bits=[];
+  for(let i=0;i<18;i++){
+    const cube=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.22),new THREE.MeshStandardMaterial({color:[0x48d9ff,0xffffff,0x8b5cf6][i%3],emissive:0x164e63,emissiveIntensity:.7}));
+    cube.position.copy(origin);scene.add(cube);
+    bits.push({mesh:cube,v:new THREE.Vector3((Math.random()-.5)*8,Math.random()*7,(Math.random()-.5)*8)});
+  }
+  const start=performance.now();
+  const burst=()=>{const t=(performance.now()-start)/700;for(const b of bits){b.mesh.position.addScaledVector(b.v,.016);b.v.y-=.18;b.mesh.scale.setScalar(Math.max(.01,1-t));}
+    if(t<1)requestAnimationFrame(burst);else bits.forEach(b=>scene.remove(b.mesh));};requestAnimationFrame(burst);
+  msg('⚡ Tu as touché un laser ennemi : désintégration !');
+});
+socket.on('player:health', info => {
+  const hp=Math.max(0,Number(info?.hp??100)),max=Math.max(1,Number(info?.maxHp??100));
+  document.querySelector('#ownHealthText').textContent=`${hp} / ${max} HP`;
+  document.querySelector('#ownHealthFill').style.width=(hp/max*100)+'%';
+});
+socket.on('player:respawn', info => {
+  player.position.set(info.x,info.y,info.z);
+  document.querySelector('#ownHealthText').textContent='100 / 100 HP';
+  document.querySelector('#ownHealthFill').style.width='100%';
+  if(typeof credits!=='undefined')refresh();
+  msg('🔄 Tu as réapparu à ta base.');
 });
 
 socket.on('game:alert', alertObj => {
@@ -1719,6 +1770,7 @@ document.querySelector('#admMoney')?.addEventListener('click', () => socket.emit
 
 </script>
 
+<div id="joinFeed" aria-live="polite"></div>
 <div id="hpBarsLayer" style="position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden"></div>
 <div id="enemyIncomingBadge" style="position:fixed;top:112px;left:50%;transform:translateX(-50%);display:none;z-index:8;background:rgba(127,29,29,.92);border:2px solid #ff6b6b;border-radius:14px;padding:8px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)"></div>
 <div id="adminPanelModal">

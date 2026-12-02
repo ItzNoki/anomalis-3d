@@ -53,10 +53,10 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(__dirname));
 
 const BASES = [
-  { id: 0, x: -45, z: 36, doorZ: 19, dir: -1, defaultName: 'BASE 1', color: '#248f85' },
-  { id: 1, x: 45,  z: 36, doorZ: 19, dir: -1, defaultName: 'BASE 2', color: '#8e44ad' },
-  { id: 2, x: 45,  z: -36, doorZ: -19, dir: 1, defaultName: 'BASE 3', color: '#d35400' },
-  { id: 3, x: -45, z: -36, doorZ: -19, dir: 1, defaultName: 'BASE 4', color: '#27ae60' }
+  { id: 0, x: -58, z: 48, doorZ: 31, dir: -1, defaultName: 'BASE 1', color: '#248f85' },
+  { id: 1, x: 58,  z: 48, doorZ: 31, dir: -1, defaultName: 'BASE 2', color: '#8e44ad' },
+  { id: 2, x: 58,  z: -48, doorZ: -31, dir: 1, defaultName: 'BASE 3', color: '#d35400' },
+  { id: 3, x: -58, z: -48, doorZ: -31, dir: 1, defaultName: 'BASE 4', color: '#27ae60' }
 ];
 const MAX_PLAYERS = BASES.length;
 const players = new Map();
@@ -75,16 +75,7 @@ const VARIANTS = [
   { name: 'Diamant',  mult: 4,   weight: 5 },
   { name: 'Abyssal',  mult: 8,   weight: 1 }
 ];
-const ALIEN_NAMES = [
-  'Catalino Pangolino',
-  'Friezona Tralala',
-  'Bananito Bandito',
-  'Cocofanto Elefanto',
-  'Trulimero Trulicina',
-  'Bombardiro Crocodilo',
-  'Lirilì Larilà',
-  'Tung Tung Sahur'
-];
+const ALIEN_NAMES = ['Catalino Pangolino', 'Friezona'];
 
 function weightedPick(list, forcedRarity = null) {
   if (forcedRarity) {
@@ -120,7 +111,10 @@ const baseStates = BASES.map((b, idx) => ({
 function createSharedAlien(forcedRarity = null, forcedName = null, zPos = CONV_START + 3) {
   const r = weightedPick(RARITIES, forcedRarity);
   const v = weightedPick(VARIANTS);
-  const chosenName = forcedName || (Math.random() < 0.035 ? 'Catalino Pangolino' : ALIEN_NAMES[Math.floor(Math.random() * ALIEN_NAMES.length)]);
+  const nameRoll = Math.random();
+  const chosenName = (forcedName === 'Catalino Pangolino' || forcedName === 'Friezona')
+    ? forcedName
+    : (nameRoll < 0.5 ? 'Catalino Pangolino' : 'Friezona');
   const isPangolino = chosenName === 'Catalino Pangolino';
   const maxHp = Math.round(r.maxHp * v.mult * (isPangolino ? 1.35 : 1));
   return {
@@ -249,7 +243,7 @@ function broadcastWorldState() {
 
 // Spawn initial sur le convoyeur partagé
 for (let i = 0; i < 4; i++) {
-  stock.push(createSharedAlien(null, null, CONV_START + 4 + i * 24));
+  stock.push(createSharedAlien(null, null, CONV_START + 8 + i * 28));
 }
 
 let spawnAccumulator = 0;
@@ -261,9 +255,9 @@ setInterval(() => {
   spawnAccumulator += dt;
   syncAccumulator += dt;
 
-  if (spawnAccumulator >= 3.6 && stock.length < 14) {
+  if (spawnAccumulator >= 5.0 && stock.length < 12) {
     spawnAccumulator = 0;
-    stock.push(createSharedAlien(null, null, CONV_START + 3));
+    stock.push(createSharedAlien(null, null, CONV_START + 8));
   }
 
   // Défilement du convoyeur partagé
@@ -366,33 +360,39 @@ setInterval(() => {
       continue;
     }
 
-    // Chemin direct & propre vers l'entrée (doorZ) puis vers l'intérieur (z) sans blocage avant l'entrée
-    const nearDoor = Math.abs(a.z - targetBase.doorZ) < 3.0 && Math.abs(a.x - targetBase.x) < 4.5;
+    // Trajet en deux étapes : atteindre l'extérieur de la porte, s'aligner,
+    // puis entrer dans la base par l'ouverture (jamais à travers un mur).
+    const dir = targetBase.dir || (targetBase.z >= 0 ? -1 : 1);
+    const stagingZ = targetBase.doorZ + dir * 4.2;
     const goalX = targetBase.x;
-    const goalZ = nearDoor ? targetBase.z : targetBase.doorZ;
+    const goalZ = a.routeStage === 'enter' ? targetBase.z : stagingZ;
     const dx = goalX - a.x;
     const dz = goalZ - a.z;
     const dist = Math.hypot(dx, dz);
 
-    if (dist > 0.85) {
-      a.x += (dx / dist) * ALIEN_WALK_SPEED * dt;
-      a.z += (dz / dist) * ALIEN_WALK_SPEED * dt;
+    if (dist > 0.45) {
+      const step = Math.min(dist, ALIEN_WALK_SPEED * dt);
+      a.x += (dx / dist) * step;
+      a.z += (dz / dist) * step;
     }
 
-    // Porte laser active = mort complète
-    // Une anomalie achetée n'est pas une intruse dans sa propre base.
-    // Les intrus (raids ennemis) sont éliminés dans le bloc targetEnemyBase ci-dessus.
-    // Snap au seuil puis à l'intérieur : aucune collision ne peut la laisser coincée.
-    const atDoor = Math.abs(a.x - targetBase.x) <= 3.8 && Math.abs(a.z - targetBase.doorZ) <= 2.2;
-    if (atDoor) {
+    // Une fois parfaitement aligné devant l'ouverture, franchir le seuil.
+    if (a.routeStage !== 'enter' &&
+        Math.abs(a.x - targetBase.x) <= 0.55 &&
+        Math.abs(a.z - stagingZ) <= 0.75) {
+      a.x = targetBase.x;
+      a.z = stagingZ;
+      a.routeStage = 'enter';
+    }
+
+    const arrivedInside = a.routeStage === 'enter' &&
+      Math.hypot(targetBase.x - a.x, targetBase.z - a.z) <= 0.9;
+    if (arrivedInside) {
       a.x = targetBase.x;
       a.z = targetBase.z;
-    }
-    const arrivedInside = Math.hypot(targetBase.x - a.x, targetBase.z - a.z) <= 2.4;
-    if (arrivedInside) {
       walkingAliens.splice(i, 1);
       if (!placeAlienInBase(a, a.buyerBaseIdx)) {
-        // Base pleine : placement impossible
+        // Si la base est pleine, ne pas laisser l'Anomali disparaître.
       } else {
         const ownerSocket = targetState.ownerSocketId ? io.sockets.sockets.get(targetState.ownerSocketId) : null;
         if (ownerSocket) {
@@ -402,6 +402,26 @@ setInterval(() => {
           });
         }
       }
+    }
+  }
+
+  // Les lasers ennemis éliminent les joueurs qui les traversent.
+  for (const [sid, p] of players.entries()) {
+    if (p.laserRespawning) continue;
+    const hitBase = BASES.findIndex((b, idx) => idx !== p.baseSlot && isPointInLaserZone(p.x, p.z, idx));
+    if (hitBase >= 0) {
+      p.laserRespawning = true;
+      io.to(sid).emit('player:laser-death', { x: p.x, y: p.y, z: p.z });
+      setTimeout(() => {
+        const live = players.get(sid);
+        if (!live) return;
+        const home = BASES[live.baseSlot];
+        live.x = home.x; live.y = 0; live.z = home.z + 12;
+        live.hp = 100; live.maxHp = 100; live.laserRespawning = false;
+        live.knockback = { vx: 0, vy: 0, vz: 0, stunUntil: 0 };
+        io.to(sid).emit('player:respawn', { x: live.x, y: live.y, z: live.z, hp: 100 });
+        io.emit('player:impulse', { id: sid, x: live.x, y: 0, z: live.z, vx: 0, vy: 0, vz: 0, stunUntil: 0 });
+      }, 700);
     }
   }
 
@@ -443,6 +463,7 @@ io.on('connection', socket => {
   const player = {
     id: socket.id, x: 0, y: 0, z: 0, yaw: 0,
     running: false, carrying: false, cloaked: false,
+    hp: 100, maxHp: 100,
     baseSlot: null, username: '', admin: false,
     credits: 1500, cycle: 1,
     knockback: { vx: 0, vy: 0, vz: 0, stunUntil: 0 }
@@ -460,7 +481,8 @@ io.on('connection', socket => {
       return;
     }
 
-    if (!players.has(socket.id)) {
+    const isNewSessionPlayer = !players.has(socket.id);
+    if (isNewSessionPlayer) {
       const used = new Set([...players.values()].map(p => p.baseSlot));
       const baseSlot = BASES.findIndex((_, i) => !used.has(i));
       if (baseSlot < 0) {
@@ -490,17 +512,22 @@ io.on('connection', socket => {
 
     socket.emit('players', [...players.values()]);
     io.emit('player-profile', player);
+    if (isNewSessionPlayer) io.emit('player:joined', { username: player.username });
+    // Confirmer explicitement au navigateur que le profil est authentifié.
+    // Sans cet événement, l'écran de connexion reste affiché même après succès.
+    socket.emit('profile-accepted', { username: session.username, admin: !!session.admin });
     broadcastWorldState();
   });
 
   socket.on('player-moved', data => {
     if (!players.has(socket.id)) return;
-    if (!data || ![data.x, data.y, data.z, data.yaw].every(Number.isFinite)) return;
     const p = players.get(socket.id);
+    if (p?.laserRespawning) return;
+    if (!data || ![data.x, data.y, data.z, data.yaw].every(Number.isFinite)) return;
     if (p.knockback && Date.now() < p.knockback.stunUntil) return;
-    p.x = Math.max(-130, Math.min(130, data.x));
+    p.x = Math.max(-165, Math.min(165, data.x));
     p.y = Math.max(0, Math.min(45, data.y));
-    p.z = Math.max(-135, Math.min(125, data.z));
+    p.z = Math.max(-165, Math.min(165, data.z));
     p.yaw = data.yaw;
     p.running = !!data.running;
     p.carrying = !!data.carrying;
@@ -508,7 +535,7 @@ io.on('connection', socket => {
     socket.broadcast.emit('player-moved', {
       id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
       running: p.running, carrying: p.carrying, cloaked: p.cloaked,
-      baseSlot: p.baseSlot, username: p.username
+      baseSlot: p.baseSlot, username: p.username, hp: p.hp, maxHp: p.maxHp
     });
   });
 
@@ -539,11 +566,13 @@ io.on('connection', socket => {
     // Conserver sa position réelle sur le convoyeur pour que tous les joueurs
     // voient le même Anomali partir physiquement vers la base.
     alien.x = 0;
+    alien.y = 0;
     alien.buyerBaseIdx = p.baseSlot;
     alien.targetEnemyBase = false;
     alien.phase = 'walking';
-    alien.x = p.x || 0;
-    alien.z = alien.z || p.z || 0;
+    // Départ réel depuis le tapis, puis approche du seuil avant de franchir la porte.
+    alien.z = Number.isFinite(alien.z) ? alien.z : CONV_START + 8;
+    alien.routeStage = 'approach';
     walkingAliens.push(alien);
 
     socket.emit('economy:update', { credits: p.credits, cycle: p.cycle });
@@ -664,6 +693,17 @@ io.on('connection', socket => {
         if (dot >= -0.25 || dist <= 3.6) {
           const force = kind === 'slap' ? 34 : 24;
           const upForce = kind === 'slap' ? 14 : 8.5;
+          target.hp = Math.max(0, (target.hp ?? 100) - (kind === 'slap' ? 35 : 20));
+          io.to(targetId).emit('player:health', { hp: target.hp, maxHp: target.maxHp || 100 });
+          if (target.hp <= 0) {
+            target.hp = 100;
+            io.to(targetId).emit('player:health', { hp: 100, maxHp: 100 });
+            const home = BASES[target.baseSlot];
+            target.x = home.x;
+            target.y = 0;
+            target.z = home.z + 12;
+            io.to(targetId).emit('game:alert', { text: '💫 Tu as été mis K.O. ! Retour à ta base.', color: '#ff6b8a' });
+          }
           target.knockback = {
             vx: ndx * force,
             vy: upForce,
