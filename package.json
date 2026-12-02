@@ -1,0 +1,17 @@
+{
+  "name": "anomalis-3d-multijoueur",
+  "version": "2.8.0",
+  "private": true,
+  "description": "Anomalis 3D by Noki — convoyeur corrigé, bases avec plafond haut, Catalino Pangolino, Freezona et musique en boucle",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
