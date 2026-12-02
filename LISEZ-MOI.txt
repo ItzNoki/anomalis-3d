@@ -1,0 +1,26 @@
+ANOMALIS 3D — VERSION 2.0 (by Noki)
+
+NOUVEAUTÉS DE LA VERSION 2.0
+- Écran d'accueil dynamique et animé avec signature « by Noki ».
+- Carte agrandie, convoyeur central allongé et bases espacées.
+- Suppression des panneaux "CONVOYEUR CENTRAL" et "SORTIE".
+- Grandes bases fermées avec porte laser (ouverture auto toutes les 30 s) et dalle rouge/jaune de réinitialisation avec compte à rebours affiché au sol.
+- Nom d'utilisateur affiché directement sur la base de chaque joueur.
+- Raretés colorées en néon :
+  * Commun : Vert néon
+  * Peu commun : Bleu néon
+  * Épique : Violet néon
+  * Légendaire : Jaune néon
+  * Secret : Noir néon (ultra-rare)
+- Auras amplifiées et spectaculaires autour des Anomalis.
+- Collecte manuelle des revenus sur le carré vert devant chaque Anomali (affichage en temps réel de l'argent accumulé).
+- Marche autonome des Anomalis achetés vers la base de l'acheteur (possibilité pour un autre joueur de les intercepter en chemin).
+- Vol d'Anomalis dans les bases adverses : animation de portage au-dessus de la tête, vitesse réduite, sprint et armes désactivés pendant le vol.
+- Batte gratuite pour tous : repousse physiquement les voleurs et renvoie l'Anomali volé dans sa base d'origine.
+- Boutique complète d'équipement de troll et d'infiltration : Gant Slap, Cape d'invisibilité (15 s), Bottes Turbo, Onde de choc, Piège Banane.
+- Avatar articulé (coudes, genoux, course fluide) et vitesse augmentée.
+
+DÉPLOIEMENT SUR GITHUB / RENDER
+1. Remplace index.html, server.js et package.json dans ton dépôt GitHub.
+2. Valide avec Commit changes.
+3. Render redéploiera automatiquement (Build: npm install | Start: node server.js).
