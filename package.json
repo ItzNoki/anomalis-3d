@@ -1,0 +1,17 @@
+{
+  "name": "anomalis-3d-multijoueur",
+  "version": "2.5.0",
+  "private": true,
+  "description": "Anomalis 3D by Noki — monde partagé autoritaire, bases agrandies et Catalino Pangolino",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
